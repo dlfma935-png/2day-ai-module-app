@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load bakery_format %}
+{% block title %}장바구니{% endblock %}
+{% block content %}
+<h1>장바구니 <span class="muted">({{ member_tier_label }} 회원)</span></h1>
+{% if lines %}
+<table class="list" id="cart-table">
+  <thead><tr><th>상품명</th><th class="num">단가</th><th class="num">수량</th><th class="num">금액</th></tr></thead>
+  <tbody>
+  {% for line in lines %}
+    <tr data-line="{{ line.product.slug }}">
+      <td data-col="name"><a href="{% url 'catalog:product_detail' line.product.slug %}">{{ line.product.name }}</a></td>
+      <td data-col="unit_price" class="num">{{ line.unit_price|won }}</td>
+      <td data-col="quantity" class="num">{{ line.quantity }}</td>
+      <td data-col="line_total" class="num">{{ line.line_total|won }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p style="font-size:20px">합계 <strong id="cart-total">{{ total|won }}</strong></p>
+<form method="post" action="{% url 'catalog:order_create' %}" class="inline">{% csrf_token %}<button type="submit" id="order-button">주문하기</button></form>
+<form method="post" action="{% url 'catalog:cart_clear' %}" class="inline">{% csrf_token %}<button type="submit" id="cart-clear" style="background:#6b7280">장바구니 비우기</button></form>
+{% else %}
+<p class="muted" id="cart-empty">장바구니가 비어 있습니다.</p>
+{% endif %}
+{% endblock %}

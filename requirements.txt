@@ -1,0 +1,7 @@
+# 오늘의 빵 실습 앱 의존성 (검증한 버전으로 고정)
+# - 검증한 Python: 3.12.3, 3.13.5 (Django 6.0은 Python 3.12 이상이 필요하다)
+# - 외부 의존성은 Django 하나이고, 아래 셋은 Django가 필요로 하는 패키지다(Windows에서는 tzdata 포함)
+Django==6.0.10
+asgiref==3.13.0
+sqlparse==0.6.1
+tzdata==2026.6

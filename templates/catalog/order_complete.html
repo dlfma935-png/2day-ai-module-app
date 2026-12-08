@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load bakery_format %}
+{% block title %}주문 완료{% endblock %}
+{% block content %}
+<h1>주문 완료 <span class="muted">주문 번호 {{ order.id }}</span></h1>
+<table class="list" id="order-table">
+  <thead><tr><th>상품명</th><th class="num">단가</th><th class="num">수량</th><th class="num">금액</th></tr></thead>
+  <tbody>
+  {% for line in lines %}
+    <tr data-line="{{ line.product.slug }}">
+      <td data-col="name">{{ line.product.name }}</td>
+      <td data-col="unit_price" class="num">{{ line.unit_price|won }}</td>
+      <td data-col="quantity" class="num">{{ line.quantity }}</td>
+      <td data-col="line_total" class="num">{{ line.line_total|won }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p style="font-size:20px">주문 금액 <strong id="order-total">{{ order.total|won }}</strong></p>
+<p><a href="{% url 'catalog:product_list' %}">상품 목록으로</a></p>
+{% endblock %}

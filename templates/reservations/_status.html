@@ -1,0 +1,17 @@
+<h2>예약 현황</h2>
+<p class="muted">저장된 예약을 픽업 날짜 · 매장 · 상품별로 더한 표입니다. 예약하면 바로 늘어납니다.</p>
+<table class="list" id="reservation-status">
+  <tr><th>픽업 날짜</th><th>매장</th><th>상품</th><th class="num">예약 합계</th><th class="num">하루 한도</th><th>상태</th></tr>
+  {% for row in status %}
+  <tr>
+    <td data-col="date">{{ row.date_label }}</td>
+    <td data-col="store">{{ row.store_label }}</td>
+    <td data-col="product">{{ row.product }}</td>
+    <td class="num" data-col="total">{{ row.total }}개</td>
+    <td class="num" data-col="limit">{{ row.limit }}개</td>
+    <td data-col="state">{% if row.over %}<span class="soldout">한도 초과</span>{% else %}정상{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" class="muted">아직 예약이 없습니다.</td></tr>
+  {% endfor %}
+</table>

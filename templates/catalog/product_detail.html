@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load bakery_format %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'catalog:product_list' %}?category={{ product.category.slug }}">← {{ product.category.name }} 목록</a></p>
+<h1 id="product-name">{{ product.name }}</h1>
+<div class="card">
+  <p>종류: {{ product.category.name }} · 정가 <strong id="list-price">{{ product.price|won }}</strong>
+  {% if show_member_price %} · {{ member_tier_label }} 회원가 <strong id="member-price">{{ member_price|won }}</strong>{% endif %}</p>
+  <form method="post" action="{% url 'catalog:cart_add' product.slug %}" class="inline" id="cart-add-form">{% csrf_token %}
+    <label for="quantity">수량</label> <input type="number" name="quantity" id="quantity" value="1" min="1" max="99" style="width:70px">
+    <button type="submit" id="cart-add">장바구니에 담기</button>
+  </form>
+  <p>재료: {% for ingredient in ingredients %}{{ ingredient.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">등록된 재료 없음</span>{% endfor %}</p>
+</div>
+<div class="card">
+  <h2>영업 중인 매장 재고</h2>
+  {% for stock in open_stocks %}<p>{{ stock.store.name }}: {{ stock.quantity }}개</p>{% empty %}<p class="soldout">품절</p>{% endfor %}
+</div>
+<div class="card">
+  <h2>리뷰 <span class="muted">{{ product.rating_summary }}</span></h2>
+  {% for review in reviews %}<p>★{{ review.rating }} {{ review.body }}</p>{% empty %}<p class="muted">리뷰 없음</p>{% endfor %}
+</div>
+{% endblock %}

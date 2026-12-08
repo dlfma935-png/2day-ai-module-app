@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}픽업 예약{% endblock %}
+{% block content %}
+<h1>픽업 예약</h1>
+{% if error %}<p class="message error" id="result-message">{{ error }}</p>{% endif %}
+<form method="post" class="card" id="reservation-form">{% csrf_token %}
+  <p><label for="store">매장</label>
+    <select name="store" id="store">
+      {% for store in stores %}
+      <option value="{{ store.pk }}" {% if form.store == store.pk|stringformat:"s" %}selected{% endif %}>{{ store.name }} ({{ store.pickup_setting.label }})</option>
+      {% endfor %}
+    </select></p>
+  <p><label for="product">상품</label>
+    <select name="product" id="product">
+      {% for product in products %}<option value="{{ product.slug }}" {% if form.product == product.slug %}selected{% endif %}>{{ product.category.name }} · {{ product.name }}</option>{% endfor %}
+    </select></p>
+  <p><label for="quantity">수량</label> <input type="number" name="quantity" id="quantity" value="{{ form.quantity|default:'1' }}" style="width:80px">
+     <label for="pickup_date">픽업 날짜</label> <input type="date" name="pickup_date" id="pickup_date" value="{{ form.pickup_date }}">
+     <label for="pickup_time">시각</label> <input type="time" name="pickup_time" id="pickup_time" value="{{ form.pickup_time }}"></p>
+  <button type="submit" id="reserve-button">예약하기</button>
+</form>
+<p class="muted">픽업 규칙은 매장 안내문과 같습니다. 하루 한도는 매장 · 상품마다 정하고, 정하지 않은 상품은 20개입니다.</p>
+{% include "reservations/_status.html" %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}예약 완료{% endblock %}
+{% block content %}
+<h1>예약 완료</h1>
+<p class="message ok" id="result-message">예약 완료: 확인 번호 {{ reservation.confirmation_code }}</p>
+<div class="card">
+  <p>매장: {{ reservation.store.name }} · 상품: {{ reservation.product.name }} · 수량: {{ reservation.quantity }}개</p>
+  <p>픽업: {{ reservation.pickup_at|date:"Y-m-d H:i" }}</p>
+</div>
+<p><a href="{% url 'reservations:new' %}">다른 예약하기</a></p>
+{% include "reservations/_status.html" %}
+{% endblock %}

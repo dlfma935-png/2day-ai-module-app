@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}홈{% endblock %}
+{% block content %}
+<h1>오늘의 빵 본사 관리</h1>
+<div class="card">
+  <p>판매 중인 상품 <strong id="product-count">{{ product_count }}개</strong> · 매장 <strong>{{ store_count }}곳</strong>(영업 중 {{ open_store_count }}곳) · 리뷰 <strong>{{ review_count }}개</strong></p>
+  <p class="muted">데이터를 다시 만들려면 <code>manage.py seed --size large</code>를 실행합니다.</p>
+</div>
+<h2>상품 목록 바로 가기</h2>
+<div class="filters">
+  <a href="{% url 'catalog:product_list' %}">전체 ({{ product_count }})</a>
+  {% for category in categories %}
+  <a href="{% url 'catalog:product_list' %}?category={{ category.slug }}">{{ category.name }} ({{ category.active_count }})</a>
+  {% endfor %}
+</div>
+{% endblock %}

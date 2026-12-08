@@ -1,0 +1,19 @@
+{
+  "language": "korean",
+  "model": "opusplan",
+  "plansDirectory": ".claude/plans",
+  "showClearContextOnPlanAccept": true,
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Bash(git status*)",
+      "PowerShell(git status*)",
+      "Bash(git diff*)",
+      "PowerShell(git diff*)",
+      "Bash(git log*)",
+      "PowerShell(git log*)",
+      "Bash(git show*)",
+      "PowerShell(git show*)"
+    ]
+  }
+}
