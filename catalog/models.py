@@ -3,7 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import models
-from django.db.models import Count, Sum
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery, Sum
 
 
 class Category(models.Model):
@@ -37,6 +37,36 @@ class Store(models.Model):
         return self.name
 
 
+class ProductQuerySet(models.QuerySet):
+    def with_list_data(self):
+        """목록에 보이는 종류 · 재료 · 재고 합계 · 보이는 리뷰의 합계와 수를 한 번에 미리 읽는다(쿼리 수가 상품 수와 무관).
+
+        재고와 리뷰는 서브쿼리로 따로 센다. 한 쿼리에서 둘을 함께 JOIN해 더하면 행이 서로 곱해져 값이 부푼다.
+        """
+        open_stock = (
+            Stock.objects.filter(product=OuterRef("pk"), store__is_open=True)
+            .values("product")
+            .annotate(total=Sum("quantity"))
+            .values("total")
+        )
+        visible_reviews = Review.objects.filter(product=OuterRef("pk"), is_hidden=False).values("product")
+        return (
+            self.select_related("category")
+            .prefetch_related(
+                Prefetch("ingredients", queryset=Ingredient.objects.order_by("name"), to_attr="sorted_ingredients")
+            )
+            .annotate(
+                open_stock_total=Subquery(open_stock, output_field=IntegerField()),
+                visible_rating_total=Subquery(
+                    visible_reviews.annotate(total=Sum("rating")).values("total"), output_field=IntegerField()
+                ),
+                visible_review_count=Subquery(
+                    visible_reviews.annotate(count=Count("id")).values("count"), output_field=IntegerField()
+                ),
+            )
+        )
+
+
 class Product(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)
@@ -45,13 +75,20 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True, help_text="False면 판매 중지")
     ingredients = models.ManyToManyField(Ingredient, related_name="products", blank=True)
 
+    objects = ProductQuerySet.as_manager()
+
     def __str__(self):
         return self.name
+
+    # 아래 세 속성은 with_list_data()로 미리 읽은 값이 있으면 그것을 쓰고(목록), 없으면 직접 읽는다(상세 등).
 
     @property
     def ingredient_names(self):
         """재료 이름을 가나다순으로 최대 3개, 나머지는 '외 N개'로 줄인다. (요구사항 R3)"""
-        names = [i.name for i in self.ingredients.order_by("name")]
+        ingredients = getattr(self, "sorted_ingredients", None)
+        if ingredients is None:
+            ingredients = self.ingredients.order_by("name")
+        names = [i.name for i in ingredients]
         if len(names) <= 3:
             return ", ".join(names)
         return f"{', '.join(names[:3])} 외 {len(names) - 3}개"
@@ -59,17 +96,23 @@ class Product(models.Model):
     @property
     def stock_total(self):
         """영업 중인 매장의 재고만 더한다. 휴업 매장 재고는 팔 수 없으므로 빼야 한다. (요구사항 R4)"""
+        if hasattr(self, "open_stock_total"):
+            return self.open_stock_total or 0
         total = self.stocks.filter(store__is_open=True).aggregate(total=Sum("quantity"))["total"]
         return total or 0
 
     @property
     def rating_summary(self):
         """숨김 리뷰를 뺀 평균 별점을 소수 첫째 자리까지(둘째 자리에서 반올림) 보여 준다. (요구사항 R5)"""
-        agg = self.reviews.filter(is_hidden=False).aggregate(total=Sum("rating"), count=Count("id"))
-        if not agg["count"]:
+        if hasattr(self, "visible_review_count"):
+            total, count = self.visible_rating_total, self.visible_review_count
+        else:
+            agg = self.reviews.filter(is_hidden=False).aggregate(total=Sum("rating"), count=Count("id"))
+            total, count = agg["total"], agg["count"]
+        if not count:
             return "리뷰 없음"
-        average = (Decimal(agg["total"]) / Decimal(agg["count"])).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-        return f"{average} ({agg['count']})"
+        average = (Decimal(total) / Decimal(count)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        return f"{average} ({count})"
 
 
 class Stock(models.Model):
